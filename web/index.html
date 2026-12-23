@@ -79,6 +79,7 @@ dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-
 dialog .check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
 dialog ol { padding-left: 20px; margin: 10px 0; }
 dialog li { margin-bottom: 7px; }
+dialog li button { padding: 3px 9px; font-size: 13px; margin-top: 4px; }
 dialog code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 dialog .err { color: var(--red); margin-bottom: 10px; }
 dialog .err:empty { display: none; }
@@ -158,13 +159,15 @@ dialog menu { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8p
   <h2>Connect your browser</h2>
   <p>The add-on sends downloads from Chrome, Edge, Brave or Opera to Downpour. You only do this once.</p>
   <ol>
+    <li>Copy this folder path: <code id="folder"></code> <button type="button" id="copyFolder">Copy folder path</button></li>
     <li>In your browser's address bar, open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>).</li>
-    <li>Turn on <b>Developer mode</b>.</li>
-    <li>Click <b>Load unpacked</b> and choose this folder:<br><code id="folder"></code></li>
+    <li>Turn on <b>Developer mode</b>, then click <b>Load unpacked</b>.</li>
+    <li id="pick"></li>
   </ol>
+  <p>If it says "Failed to load extension", a different folder was probably chosen. Try again from step 3.</p><br>
   <p>Keep that folder where it is. The browser reads the add-on from it.</p>
   <div class="err" role="alert"></div>
-  <menu><button type="button" id="copyFolder">Copy folder path</button><button class="main">Done</button></menu>
+  <menu><button class="main">Done</button></menu>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -358,6 +361,9 @@ $("#settings").onclick = () => {
 connect.onclick = $("#empty button").onclick = async () => {
   try { $("#folder").textContent = (await call("/api/addon", {})).folder; open($("#browserBox")); } catch (e) { toast(e.message); }
 };
+$("#pick").textContent = /Mac/.test(navigator.platform) ? "Press Cmd+Shift+G, paste the path, press Return, then click Select."
+  : /Win/.test(navigator.platform) ? "Paste the path into the Folder box at the bottom, then click Select Folder. The folder looks empty there, which is normal."
+  : "Go to that folder and select it. It may look empty there, which is normal.";
 $("#copyFolder").onclick = () => navigator.clipboard.writeText($("#folder").textContent).then(() => toast("Folder path copied"), () => toast("Couldn't copy. Select the path and copy it."));
 quit.onclick = () => ask("Quit Downpour?", "Downloads stop now and continue the next time you open Downpour.", "Quit", () => call("/api/quit", {}));
 

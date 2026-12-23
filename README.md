@@ -6,7 +6,7 @@ A download manager for your own computer. It fetches each file over several conn
 
 1. Get `Downpour-Windows.zip` (see "Build it yourself" below), unzip it and double-click `Downpour.exe`.
 2. Windows may say "Windows protected your PC", because the program isn't signed by a registered company. Click **More info**, then **Run anyway**.
-3. Click **Connect browser** in the window and follow the three steps. After that, downloads you click in Chrome or Edge go to Downpour.
+3. Click **Connect browser** in the window and follow the steps. After that, downloads you click in Chrome or Edge go to Downpour.
 
 Closing the window doesn't stop your downloads. Double-click `Downpour.exe` to see it again, or use **Quit Downpour** to stop it.
 
