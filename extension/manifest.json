@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Downpour",
+  "version": "1.0",
+  "description": "Sends downloads to the Downpour app on this computer.",
+  "minimum_chrome_version": "102",
+  "permissions": ["downloads", "cookies", "contextMenus", "webRequest", "storage", "notifications"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Downpour" },
+  "icons": { "128": "icon.png" }
+}

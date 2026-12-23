@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downpour</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3Cpath d='M9 7v9M16 7v15M23 7v6' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9edf2, #12161d);
+  --panel: light-dark(#ffffff, #1b212b);
+  --ink: light-dark(#17202e, #e6eaf1);
+  --soft: light-dark(#566275, #9aa6b8);
+  --line: light-dark(#d5dce5, #2c3543);
+  --track: light-dark(#dde4ec, #2a3342);
+  --blue: light-dark(#1d4ed8, #6d9bff);
+  --on-blue: light-dark(#ffffff, #0d1422);
+  --green: light-dark(#17734a, #55c48e);
+  --red: light-dark(#b3261e, #ff9a8f);
+  --amber: light-dark(#8a5a00, #e6b455);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); display: grid; grid-template: auto 1fr / 196px minmax(0, 1fr); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 7px 13px; }
+button:hover { border-color: var(--soft); }
+button.main { background: var(--blue); border-color: var(--blue); color: var(--on-blue); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 17px; font-weight: 700; margin-right: 12px; }
+#total { margin-left: auto; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+nav { padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+nav button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: none; text-align: left; padding: 6px 10px; white-space: nowrap; }
+nav button:hover { background: var(--track); }
+nav button[aria-pressed=true] { background: var(--panel); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+nav span { color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+nav hr { border: 0; border-top: 1px solid var(--line); margin: 8px 10px; }
+nav .end { margin-top: auto; }
+
+main { overflow: auto; padding: 12px 16px 24px 4px; }
+#notice { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 6px; padding: 9px 12px; margin-bottom: 10px; }
+#list { list-style: none; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#list:empty { display: none; }
+#list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 14px; }
+#list li + li { border-top: 1px solid var(--line); }
+.name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info { color: var(--soft); font-variant-numeric: tabular-nums; }
+.info b { font-weight: 600; color: var(--ink); }
+.completed .info b { color: var(--green); }
+.failed .info { color: var(--red); }
+.acts { grid-column: 2; grid-row: 1 / span 3; display: flex; align-items: center; gap: 6px; }
+.acts button { padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+/* One lane per connection: each piece of the file fills on its own. */
+.bar { position: relative; height: 12px; background: var(--track); border-radius: 3px; overflow: hidden; margin: 3px 0; }
+.bar i { position: absolute; top: 0; bottom: 0; background: var(--blue); transition: width .7s linear; }
+.bar u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }
+.paused .bar i, .queued .bar i { background: var(--soft); }
+.failed .bar i { background: var(--red); }
+
+#empty { max-width: 460px; margin: 11vh auto 0; padding: 0 12px; }
+#empty h2 { font-size: 20px; margin-bottom: 6px; }
+#empty p { color: var(--soft); margin-bottom: 14px; }
+
+dialog { margin: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 20px; width: min(500px, calc(100vw - 24px)); }
+dialog::backdrop { background: rgb(10 15 25 / .5); }
+dialog h2 { font-size: 17px; margin-bottom: 14px; }
+dialog label { display: block; margin-bottom: 12px; font-weight: 600; }
+dialog label small, dialog p { font-weight: 400; color: var(--soft); font-size: 13px; }
+dialog label small { display: block; }
+dialog input:not([type=checkbox]), dialog textarea { width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-weight: 400; }
+dialog textarea { resize: vertical; min-height: 78px; overflow-wrap: anywhere; }
+dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: end; }
+dialog .check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+dialog ol { padding-left: 20px; margin: 10px 0; }
+dialog li { margin-bottom: 7px; }
+dialog code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+dialog .err { color: var(--red); margin-bottom: 10px; }
+dialog .err:empty { display: none; }
+dialog menu { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 0; margin-top: 6px; }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 15px; border-radius: 7px; max-width: calc(100vw - 32px); }
+
+@media (max-width: 720px) {
+  body { grid-template: auto auto 1fr / minmax(0, 1fr); }
+  nav { flex-direction: row; padding: 8px 12px; }
+  nav hr { display: none; }
+  nav .end { margin: 0; }
+  main { padding: 4px 12px 20px; }
+  #list li { grid-template-columns: minmax(0, 1fr); }
+  .acts { grid-column: 1; grid-row: auto; flex-wrap: wrap; margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Downpour</h1>
+  <button class="main" id="add">Add download</button>
+  <button id="resumeAll">Resume all</button>
+  <button id="pauseAll">Pause all</button>
+  <button id="settings">Settings</button>
+  <div id="total" aria-label="Total speed"></div>
+</header>
+<nav aria-label="Filter downloads"></nav>
+<main>
+  <div id="notice" role="status" hidden></div>
+  <ul id="list"></ul>
+  <div id="empty" hidden><h2></h2><p></p><button class="main">Connect your browser</button></div>
+</main>
+
+<dialog id="addBox"><form>
+  <h2>Add download</h2>
+  <label>Link<small>For several files, put each link on its own line.</small><textarea name="links" required spellcheck="false"></textarea></label>
+  <label>Save as<small>Leave empty to use the website's name.</small><input name="name" autocomplete="off"></label>
+  <label>Folder<small>Leave empty to use the folder in Settings.</small><input name="dir" autocomplete="off" spellcheck="false"></label>
+  <div class="err" role="alert"></div>
+  <menu><button type="button" data-close>Cancel</button><button class="main">Download</button></menu>
+</form></dialog>
+
+<dialog id="setBox"><form>
+  <h2>Settings</h2>
+  <label>Save downloads in<input name="folder" required spellcheck="false"></label>
+  <label class="check"><input type="checkbox" name="sortFolders">Sort into Video, Music, Documents and other folders</label>
+  <div class="two">
+    <label>Downloads at once<input type="number" name="maxActive" min="1" max="10" required></label>
+    <label>Connections per file<input type="number" name="connections" min="1" max="32" required></label>
+  </div>
+  <label>Speed limit in KB/s<small>0 means no limit.</small><input type="number" name="limitKB" min="0" required></label>
+  <label class="check"><input type="checkbox" name="scheduleOn">Only download between these times</label>
+  <div class="two">
+    <label>From<input type="time" name="scheduleFrom" required></label>
+    <label>Until<input type="time" name="scheduleTo" required></label>
+  </div>
+  <div class="err" role="alert"></div>
+  <menu><button type="button" data-close>Cancel</button><button class="main">Save settings</button></menu>
+</form></dialog>
+
+<dialog id="linkBox"><form>
+  <h2>Use a new link</h2>
+  <p>Get a fresh link for the same file from the website and paste it here. The download continues from where it stopped.</p><br>
+  <label>New link<input name="url" required spellcheck="false" autocomplete="off"></label>
+  <div class="err" role="alert"></div>
+  <menu><button type="button" data-close>Cancel</button><button class="main">Continue download</button></menu>
+</form></dialog>
+
+<dialog id="askBox"><form>
+  <h2></h2><p></p><br>
+  <div class="err" role="alert"></div>
+  <menu><button type="button" data-close>Cancel</button><button class="main"></button></menu>
+</form></dialog>
+
+<dialog id="browserBox"><form method="dialog">
+  <h2>Connect your browser</h2>
+  <p>The add-on sends downloads from Chrome, Edge, Brave or Opera to Downpour. You only do this once.</p>
+  <ol>
+    <li>In your browser's address bar, open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>).</li>
+    <li>Turn on <b>Developer mode</b>.</li>
+    <li>Click <b>Load unpacked</b> and choose this folder:<br><code id="folder"></code></li>
+  </ol>
+  <p>Keep that folder where it is. The browser reads the add-on from it.</p>
+  <div class="err" role="alert"></div>
+  <menu><button type="button" id="copyFolder">Copy folder path</button><button class="main">Done</button></menu>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let state = { downloads: [], settings: {} }, filter = "All", loaded = false, gone = false;
+const rows = new Map();
+
+async function call(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Token": TOKEN }, body: body && JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status });
+  return j;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 5000);
+}
+const run = p => p.then(refresh, e => toast(e.message));
+
+function size(n) {
+  if (n < 1024) return n + " B";
+  let u = -1; do { n /= 1024; u++; } while (n >= 1023.5 && u < 3);
+  return n.toFixed(u === 0 || n >= 100 ? 0 : n >= 10 ? 1 : 2) + " " + ["KB", "MB", "GB", "TB"][u];
+}
+function time(s) {
+  if (s < 60) return Math.max(1, Math.round(s)) + " sec";
+  const m = Math.round(s / 60);
+  if (m < 60) return m + " min";
+  return m < 2880 ? Math.floor(m / 60) + " h " + m % 60 + " min" : Math.round(m / 1440) + " days";
+}
+
+const CATS = ["Video", "Music", "Documents", "Pictures", "Compressed", "Programs", "Other"];
+const matches = (d, f) => f === "All" || (f === "Unfinished" ? d.status !== "completed" : f === "Finished" ? d.status === "completed" : d.category === f);
+const nav = $("nav"), tabs = {};
+function tab(f) {
+  const b = tabs[f] = el("button", "", f); b.append(el("span"));
+  b.onclick = () => { filter = f; draw(); }; nav.append(b);
+}
+["All", "Unfinished", "Finished"].forEach(tab); nav.append(el("hr")); CATS.forEach(tab);
+const connect = el("button", "end", "Connect browser"), quit = el("button", "", "Quit Downpour");
+nav.append(connect, quit);
+
+function info(d) {
+  const pct = d.size > 0 ? Math.floor(d.done / d.size * 100) + "%" : "";
+  const amount = d.size > 0 ? `${size(d.done)} of ${size(d.size)}` : d.done ? size(d.done) : "";
+  const join = (...a) => a.filter(Boolean).join("  ·  ");
+  switch (d.status) {
+    case "downloading":
+      if (d.retrying) return [pct, join(amount, "Connection lost, trying again")];
+      if (!d.probed) return ["", "Contacting the website"];
+      return [pct, join(amount, size(Math.round(d.speed)) + "/s",
+        d.size > 0 && d.speed > 1 && time((d.size - d.done) / d.speed) + " left",
+        d.conns + (d.conns === 1 ? " connection" : " connections"),
+        !d.resumable && "can't be paused without starting over")];
+    case "queued": return [pct, join(amount, state.waiting ? "Waiting until " + state.settings.scheduleFrom : "Waiting its turn")];
+    case "paused": return [pct, join(amount, "Paused", d.probed && !d.resumable && "will start over")];
+    case "failed": return [pct, d.error];
+    default: return ["Finished", join(size(d.size), d.dir)];
+  }
+}
+
+function actions(d) {
+  const go = (label, action) => [label, () => run(call("/api/do", { id: d.id, action }))];
+  const remove = ["Remove", () => d.status === "completed"
+    ? run(call("/api/do", { id: d.id, action: "remove" }))
+    : ask("Remove this download?", `${d.name} isn't finished. The part you have will be deleted.`, "Remove download", () => call("/api/do", { id: d.id, action: "remove" }))];
+  switch (d.status) {
+    case "downloading": case "queued": return [go("Pause", "pause"), remove];
+    case "paused": return [go("Resume", "resume"), ["New link", () => relink(d)], remove];
+    case "completed": return [go("Open", "open"), go("Show in folder", "folder"), remove,
+      ["Delete file", () => ask("Delete this file?", `${d.name} will be deleted from your computer.`, "Delete file", () => call("/api/do", { id: d.id, action: "delete" }))]];
+  }
+  const fix = { webpage: [go("Save page anyway", "allowpage")], changed: [go("Start over", "restart")], link: [["New link", () => relink(d)], go("Try again", "resume")] };
+  return [...(fix[d.errorKind] || [go("Resume", "resume")]), remove];
+}
+
+function row(d) {
+  let r = rows.get(d.id);
+  if (!r) {
+    const li = el("li"); r = { li, name: el("div", "name"), bar: el("div", "bar"), info: el("div", "info"), acts: el("div", "acts"), key: "" };
+    r.b = el("b"); r.text = el("span"); r.info.append(r.b, r.text);
+    li.append(r.name, r.bar, r.info, r.acts); rows.set(d.id, r);
+  }
+  r.li.className = d.status;
+  if (r.name.textContent !== d.name) r.name.textContent = r.name.title = d.name;
+  const [b, text] = info(d);
+  r.b.textContent = b; r.text.textContent = b && text ? "  ·  " + text : text;
+
+  r.bar.hidden = d.status === "completed" || !(d.size > 0);
+  if (!r.bar.hidden) {
+    const layout = d.segments.map(s => s[0]).join();
+    if (layout !== r.layout) {
+      r.layout = layout;
+      r.bar.replaceChildren(...d.segments.flatMap((s, i) => i ? [el("i"), el("u")] : [el("i")]));
+      r.fills = r.bar.querySelectorAll("i"); r.ticks = r.bar.querySelectorAll("u");
+      d.segments.forEach((s, i) => { const left = s[0] / d.size * 100 + "%"; r.fills[i].style.left = left; if (i) r.ticks[i - 1].style.left = left; });
+    }
+    d.segments.forEach((s, i) => r.fills[i].style.width = s[2] / d.size * 100 + "%");
+    r.bar.setAttribute("role", "progressbar"); r.bar.setAttribute("aria-label", d.name);
+    r.bar.setAttribute("aria-valuenow", Math.floor(d.done / d.size * 100));
+  }
+  const key = d.status + d.errorKind + d.name;
+  if (key !== r.key) { // only rebuild when needed, so a click never lands on a replaced button
+    r.key = key;
+    r.acts.replaceChildren(...actions(d).map(([label, fn]) => { const x = el("button", "", label); x.setAttribute("aria-label", label + ": " + d.name); x.onclick = fn; return x; }));
+  }
+  return r.li;
+}
+
+function draw() {
+  const all = state.downloads, shown = all.filter(d => matches(d, filter));
+  for (const [f, b] of Object.entries(tabs)) {
+    b.setAttribute("aria-pressed", f === filter);
+    b.lastChild.textContent = all.filter(d => matches(d, f)).length || "";
+  }
+  const ids = new Set(all.map(d => d.id));
+  for (const id of rows.keys()) if (!ids.has(id)) rows.delete(id);
+  const list = $("#list"), want = shown.map(row);
+  if (want.length !== list.children.length || want.some((li, i) => li !== list.children[i])) list.replaceChildren(...want);
+
+  const speed = all.reduce((n, d) => n + (d.status === "downloading" ? d.speed : 0), 0);
+  const busy = all.some(d => d.status === "downloading");
+  $("#total").textContent = busy ? size(Math.round(speed)) + "/s" : "";
+  document.title = busy ? size(Math.round(speed)) + "/s - Downpour" : "Downpour";
+  $("#pauseAll").disabled = !all.some(d => d.status === "downloading" || d.status === "queued");
+  $("#resumeAll").disabled = !all.some(d => d.status === "paused" || d.status === "failed");
+
+  const empty = $("#empty"); empty.hidden = !loaded || shown.length > 0;
+  empty.querySelector("h2").textContent = all.length ? "Nothing here" : "No downloads yet";
+  empty.querySelector("p").textContent = all.length ? "No downloads match this filter." : "Copy a download link and press Ctrl+V in this window, or connect your browser so that clicking a download sends it here.";
+  empty.querySelector("button").hidden = all.length > 0;
+  const n = $("#notice"); n.hidden = !gone && !state.waiting;
+  n.textContent = gone ? "Downpour isn't running. Start it again to continue your downloads." : `Your schedule is on. Downloads run from ${state.settings.scheduleFrom} until ${state.settings.scheduleTo}.`;
+}
+
+async function refresh() {
+  try { state = await call("/api/state"); loaded = true; gone = false; }
+  catch (e) { if (e.status === 403) return location.reload(); gone = true; }
+  draw();
+}
+
+function open(box, submit) {
+  const form = box.querySelector("form"), err = form.querySelector(".err");
+  err.textContent = "";
+  form.onsubmit = async ev => {
+    if (!submit) return;
+    ev.preventDefault();
+    const b = form.querySelector("button.main"); b.disabled = true;
+    try { await submit(form); box.close(); refresh(); } catch (e) { err.textContent = e.message; }
+    b.disabled = false;
+  };
+  if (!box.open) box.showModal();
+}
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+const linksIn = t => t.split(/\s+/).filter(s => /^https?:\/\//i.test(s));
+function addBox(text = "") {
+  const f = $("#addBox form"); f.reset(); f.links.value = text;
+  open($("#addBox"), async f => {
+    const links = linksIn(f.links.value);
+    if (!links.length) throw new Error("Paste a link that starts with http:// or https://");
+    const r = await call("/api/add", { links, name: f.elements.name.value, dir: f.dir.value.trim() || "" });
+    if (filter !== "All") filter = "All";
+    if (r.failed.length) toast(r.failed.join(". "));
+  });
+}
+function relink(d) {
+  $("#linkBox form").reset();
+  open($("#linkBox"), f => call("/api/do", { id: d.id, action: "relink", url: f.url.value }));
+}
+function ask(title, text, button, fn) {
+  const box = $("#askBox");
+  box.querySelector("h2").textContent = title; box.querySelector("p").textContent = text; box.querySelector(".main").textContent = button;
+  open(box, fn);
+}
+$("#add").onclick = () => addBox();
+$("#pauseAll").onclick = () => run(call("/api/all", { action: "pause" }));
+$("#resumeAll").onclick = () => run(call("/api/all", { action: "resume" }));
+$("#settings").onclick = () => {
+  const f = $("#setBox form").elements;
+  for (const [k, v] of Object.entries(state.settings)) if (f[k]) f[k].type === "checkbox" ? f[k].checked = v : f[k].value = v;
+  open($("#setBox"), () => {
+    const s = {};
+    for (const i of f) if (i.name) s[i.name] = i.type === "checkbox" ? i.checked : i.type === "number" ? Math.round(+i.value) : i.value;
+    return call("/api/settings", s);
+  });
+};
+connect.onclick = $("#empty button").onclick = async () => {
+  try { $("#folder").textContent = (await call("/api/addon", {})).folder; open($("#browserBox")); } catch (e) { toast(e.message); }
+};
+$("#copyFolder").onclick = () => navigator.clipboard.writeText($("#folder").textContent).then(() => toast("Folder path copied"), () => toast("Couldn't copy. Select the path and copy it."));
+quit.onclick = () => ask("Quit Downpour?", "Downloads stop now and continue the next time you open Downpour.", "Quit", () => call("/api/quit", {}));
+
+addEventListener("paste", e => {
+  if (document.querySelector("dialog[open]")) return;
+  const links = linksIn(e.clipboardData.getData("text"));
+  if (links.length) { e.preventDefault(); addBox(links.join("\n")); }
+});
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => {
+  e.preventDefault();
+  const links = linksIn(e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text"));
+  if (links.length && !document.querySelector("dialog[open]")) addBox(links.join("\n"));
+});
+(async function loop() { await refresh(); setTimeout(loop, gone ? 2000 : 700); })();
+</script>
+</body>
+</html>
